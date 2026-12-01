@@ -1,3 +1,40 @@
+// Define rules for event title filtering. Events matching any rules are kept.
+// Use case-insensitive regex strings as literals.
+// Use nestable logical functions AND(...), OR(...), and NOT(rule) with polish notation.
+var titleFilters = [
+  // Car events
+  "autó",
+  "jármű",
+  AND("veterán", NOT("hajó"), NOT("disco"), NOT("labdarúgó")),
+  "márkafüggetlen",
+  "tuning",
+  "oldtimer",
+  "cars",
+  // Racing events
+  "szlalom",
+  "roncsderby",
+  "verseny",
+  "kupa",
+  "bajnokság",
+  "futam",
+  "forduló",
+  "autocross",
+  "drag",
+  "kart",
+  AND("rally", NOT("virtual"), NOT("repülő")),
+  // Motorcycle events
+  "motor",
+  "robogó",
+  // Market events
+  AND("börze", OR("autó", "motor", "veterán", "alkatrész", "modell")),
+  "kisautó",
+  "traktor",
+  // Christmas events
+  AND(OR("fény", "ünnepi", "karácsonyi"), OR("autó", "karaván", "füzér", "vonulás", "menet")),
+  // Other keywords
+  "meet"
+];
+
 var feedFileName = "event_feed";
 var feedHeaders = ["start", "summary", "location", "description", "url"];
 var feedLabelName = "\u00c9rtes\u00edt\u0151k/Esem\u00e9nyek";
@@ -13,6 +50,8 @@ function processEventFeed() {
   if (!lock.tryLock(1000))
     throw new Error("An event feed update is already running");
   try {
+    var matchesTitle = compileTitleFilters(titleFilters);
+
     // Initialize the event feed sheet and read existing rows
     var sheet = getEventFeedSheet();
     Logger.log(`Found sheet "${sheet.getName()}" of "${sheet.getParent().getName()}".`);
@@ -61,6 +100,10 @@ function processEventFeed() {
       Logger.log(`Parsed ${events.length} events from message ${JSON.stringify(subject)}.`);
 
       for (var event of events) {
+        if (!matchesTitle(event.summary)) {
+          Logger.log(`Filtered out event ${JSON.stringify(event.summary)} (${event.url}).`);
+          continue;
+        }
         var existing = eventsByUrl.get(event.url);
         var row = feedHeaders.map((header, i) => event[header] || existing?.[i] || "");
         eventsByUrl.set(event.url, row);
