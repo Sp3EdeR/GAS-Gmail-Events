@@ -36,6 +36,7 @@ var titleFilters = [
 ];
 
 var feedFileName = "event_feed";
+var feedSheetName = "alert_events";
 var feedHeaders = ["start", "summary", "location", "description", "url"];
 var feedLabelName = "\u00c9rtes\u00edt\u0151k/Esem\u00e9nyek";
 var feedSender = "googlealerts-noreply@google.com";
@@ -188,14 +189,14 @@ function getEventFeedSheet() {
     spreadsheet = SpreadsheetApp.create(feedFileName);
     Logger.log(`Created new spreadsheet "${feedFileName}" (${spreadsheet.getId()}).`);
   }
-  var sheet = spreadsheet.getSheetByName("events");
+  var sheet = spreadsheet.getSheetByName(feedSheetName);
   if (!sheet) {
     var sheets = spreadsheet.getSheets();
     sheet = sheets.length === 1 && sheets[0].getLastRow() === 0 ?
-      sheets[0].setName("events") : spreadsheet.insertSheet("events", 0);
+      sheets[0].setName(feedSheetName) : spreadsheet.insertSheet(feedSheetName, 0);
     sheet.getRange(1, 1, sheet.getMaxRows(), sheet.getMaxColumns()).setNumberFormat("@");
     sheet.setFrozenRows(1);
-    Logger.log(`Initialized missing "events" sheet.`);
+    Logger.log(`Initialized missing "${feedSheetName}" sheet.`);
   }
   return sheet;
 }
